@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Urtica OpenAlarmClock</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --text:#1c2733; --muted:#5b6b7b;
+    --accent:#0f7b6c; --accent-soft:#e0f2ef; --danger:#c0392b; --border:#dde4ec;
+    --shadow:0 2px 10px rgba(20,40,60,.08);
+  }
+  body.dark{
+    --bg:#0f1620; --card:#18222f; --text:#e8eef4; --muted:#93a3b5;
+    --accent:#2ec4a9; --accent-soft:#12332e; --danger:#ff6b5e; --border:#2a3947;
+    --shadow:0 2px 12px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--text);transition:background .3s,color .3s}
+  .wrap{max-width:760px;margin:0 auto;padding:24px 16px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand svg{flex:none}
+  h1{font-size:1.25rem;margin:0;letter-spacing:.02em}
+  .brand small{display:block;color:var(--muted);font-weight:400}
+  .btn{border:1px solid var(--border);background:var(--card);color:var(--text);
+    border-radius:10px;padding:8px 14px;font-size:.9rem;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.primary:hover{filter:brightness(1.08);color:#fff}
+  .iconbtn{border:none;background:none;cursor:pointer;font-size:1rem;padding:4px;border-radius:8px;color:var(--text)}
+  .iconbtn:hover{background:var(--accent-soft)}
+  .iconbtn.del:hover{background:#fdecea;color:var(--danger)}
+  .clockbox{background:var(--card);border-radius:18px;padding:22px;text-align:center;
+    box-shadow:var(--shadow);margin-bottom:16px}
+  #clock{font-size:clamp(2.6rem,10vw,4.4rem);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+  #dateline{color:var(--muted);margin-top:6px;font-size:1rem}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+  .status{font-size:.78rem;color:var(--muted);margin-top:8px}
+  .status.on{color:var(--accent)}
+  .tip{display:flex;gap:8px;align-items:center;background:var(--accent-soft);color:var(--text);
+    border-radius:10px;padding:8px 12px;font-size:.8rem;margin:14px 0;text-align:left}
+  section.card{background:var(--card);border-radius:18px;padding:20px;box-shadow:var(--shadow);margin-bottom:16px}
+  h2{font-size:1rem;margin:0 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+  label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:4px}
+  input,select{width:100%;padding:9px;border:1px solid var(--border);border-radius:9px;
+    background:var(--bg);color:var(--text);font-size:.95rem}
+  .radios{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .radios label{display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;
+    border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:.85rem;color:var(--text)}
+  .radios label.sel{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .radios label input{width:auto;margin:0}
+  .days{display:none;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .days.show{display:flex}
+  .day{width:44px;text-align:center;border:1px solid var(--border);border-radius:9px;
+    padding:7px 0;font-size:.82rem;cursor:pointer;user-select:none}
+  .day.sel{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+  .actions{margin-top:14px;display:flex;gap:10px}
+  .empty{color:var(--muted);font-size:.9rem;text-align:center;padding:12px}
+  ul#alarmlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .alarm{display:flex;align-items:center;gap:12px;border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+  .alarm .info{flex:1;min-width:0}
+  .alarm .time{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .alarm .meta{font-size:.78rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .alarm .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);
+    border-radius:6px;padding:1px 7px;font-size:.72rem;margin-right:6px}
+  .alarm.off .time,.alarm.off .meta{opacity:.45}
+  .switch{position:relative;width:44px;height:24px;flex:none;cursor:pointer}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:var(--border);border-radius:999px;transition:.2s}
+  .slider:before{content:"";position:absolute;width:18px;height:18px;border-radius:50%;
+    left:3px;top:3px;background:#fff;transition:.2s}
+  .switch input:checked + .slider{background:var(--accent)}
+  .switch input:checked + .slider:before{transform:translateX(20px)}
+  #overlay{position:fixed;inset:0;background:rgba(8,14,20,.72);display:none;
+    align-items:center;justify-content:center;z-index:50;padding:16px}
+  #overlay.show{display:flex}
+  .modal{background:var(--card);border-radius:20px;padding:32px 28px;text-align:center;max-width:400px;width:100%;
+    box-shadow:0 20px 60px rgba(0,0,0,.4);animation:pop .25s ease}
+  @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+  .modal.ringing{animation:ringpulse 1s ease-in-out infinite}
+  @keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 rgba(46,196,169,.6)}50%{box-shadow:0 0 0 22px rgba(46,196,169,0)}}
+  .modal .big{font-size:2.8rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .modal .lbl{font-size:1.05rem;margin-bottom:2px;color:var(--accent);font-weight:600}
+  .modal .when{color:var(--muted);font-size:.85rem;margin-bottom:20px}
+  .modal .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  footer{text-align:center;color:var(--muted);font-size:.75rem;margin-top:26px}
+  footer a{color:var(--accent)}
+  input[type=range]{padding:0}
+  .langwrap{display:flex;align-items:center;gap:6px}
+  .langwrap select{width:auto;padding:5px 8px;font-size:.85rem}
+  #langSel{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:9px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="17" cy="19" r="12" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+        <path d="M17 19V12M17 19l5 4" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        <path d="M6 7l4 3M28 7l-4 3" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <h1>Urtica OpenAlarmClock <small id="subtitle">…</small></h1>
+    </div>
+    <div class="langwrap">
+      <select id="langSel" title="Language / Språk">
+        <option value="no">🇳🇴 Norsk</option>
+        <option value="da">🇩🇰 Dansk</option>
+        <option value="sv">🇸🇪 Svenska</option>
+        <option value="en">🇬🇧 English</option>
+        <option value="de">🇩🇪 Deutsch</option>
+      </select>
+      <button class="btn" id="themeBtn" title="Lys/mørk">🌙</button>
+    </div>
+  </header>
+
+  <div class="clockbox">
+    <div id="clock">--:--:--</div>
+    <div id="dateline">…</div>
+    <div class="toolbar">
+      <button class="btn primary" id="soundBtn">🔔 …</button>
+      <button class="btn" id="notifBtn">🖥️ …</button>
+      <label style="display:flex;align-items:center;gap:8px;margin:0">
+        <span style="font-size:.85rem">🔊</span>
+        <input type="range" id="volume" min="0" max="100" value="70" style="width:90px" title="Volume">
+      </label>
+    </div>
+    <div class="status" id="soundStatus">…</div>
+    <div class="tip">💡 <span id="tipText">…</span></div>
+  </div>
+
+  <section class="card">
+    <h2 id="createTitle">…</h2>
+    <div class="grid">
+      <div>
+        <label for="fTime" id="lTime">…</label>
+        <input type="time" id="fTime" required>
+      </div>
+      <div>
+        <label for="fLabel" id="lLabel">…</label>
+        <input type="text" id="fLabel" maxlength="40" placeholder="…">
+      </div>
+    </div>
+    <div class="radios" id="modeRadios">
+      <label data-mode="today"><input type="radio" name="mode" value="today">…</label>
+      <label data-mode="date"><input type="radio" name="mode" value="date">…</label>
+      <label data-mode="recurring"><input type="radio" name="mode" value="recurring" checked>…</label>
+    </div>
+    <div class="grid" id="dateField" style="display:none">
+      <div>
+        <label for="fDate" id="lDate">…</label>
+        <input type="date" id="fDate">
+      </div>
+    </div>
+    <div id="freqField" style="display:none;margin:12px 0">
+      <label for="fFreq" id="lFreq">…</label>
+      <select id="fFreq">
+        <option value="daily">…</option>
+        <option value="weekdays">…</option>
+        <option value="weekend">…</option>
+        <option value="custom">…</option>
+        <option value="monthly">…</option>
+      </select>
+    </div>
+    <div class="days" id="dayPicker"></div>
+    <div class="grid" id="monthDayField" style="display:none">
+      <div>
+        <label for="fMonthDay" id="lMonthDay">…</label>
+        <input type="number" id="fMonthDay" min="1" max="31" value="1">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="addBtn">…</button>
+      <button class="btn" id="cancelBtn" style="display:none">…</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="listTitle">…</h2>
+    <ul id="alarmlist"></ul>
+    <div class="empty" id="emptyMsg">…</div>
+  </section>
+
+  <section class="card">
+    <h2 id="settingsTitle">…</h2>
+    <div class="grid">
+      <div>
+        <label for="toneSel" id="lTone">…</label>
+        <select id="toneSel">
+          <option value="beep">…</option>
+          <option value="chime">…</option>
+          <option value="buzzer">…</option>
+          <option value="custom">…</option>
+        </select>
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <button class="btn" id="uploadBtn">…</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="exportBtn">…</button>
+      <button class="btn" id="importBtn">…</button>
+      <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+      <input type="file" id="uploadFile" accept="audio/*" style="display:none">
+    </div>
+  </section>
+
+  <footer>
+    <span id="footerText">…</span>
+    <a href="https://github.com/UrticaDesign/Urtica-OpenAlarmClock">GitHub</a>
+  </footer>
+</div>
+
+<!-- Alarm-popup -->
+<div id="overlay">
+  <div class="modal" id="modal">
+    <div class="lbl" id="mLabel">…</div>
+    <div class="big" id="mTime">--:--</div>
+    <div class="when" id="mWhen"></div>
+    <div class="row">
+      <button class="btn" id="snoozeBtn">😴 …</button>
+      <button class="btn primary" id="stopBtn">⏹ …</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Urtica OpenAlarmClock
+   Selvforsynt alarmklokke (HTML + CSS + JS i én fil).
+   Språk: norsk, dansk, svensk, engelsk, tysk.
+   Lagrer alarmer i localStorage, bruker Web Audio API for lyd
+   og Browser Notifications API for skrivebordsvarsler.
+   ============================================================ */
+
+/* ---------- Tekster i fem språk ---------- */
+const I18N = {
+  no: {
+    subtitle:"Åpen, lettvekts alarmklokke",
+    soundBtn:"🔔 Aktiver lyd / Test alarm",
+    notifBtn:"🖥️ Skrivebordsvarsler: {state}",
+    on:"på", off:"av",
+    soundStatus:"Lyden låses opp første gang du klikker på knappen (nettleserens regel).",
+    soundOn:"✅ Lyden er aktivert og spiller en testlyd.",
+    tip:"Denne siden må være åpen i en fane for at alarmene skal ringe.",
+    createTitle:"➕ Opprett ny alarm",
+    lTime:"Klokkeslett", lLabel:"Merkelapp (valgfri)",
+    labelPlaceholder:"f.eks. Møte, Medisin",
+    mToday:"I dag", mDate:"Fremtidig dato", mRecurring:"Regelmessig",
+    lDate:"Dato", lFreq:"Gjenta",
+    fDaily:"Daglig", fWeekdays:"Ukedager (man–fre)", fWeekend:"Helg (lør–søn)",
+    fCustom:"Valgfrie dager", fMonthly:"Månedlig (fast dato i måneden)",
+    lMonthDay:"Dag i måneden (1–31)",
+    addBtn:"Legg til alarm", saveBtn:"Lagre endringer", cancelBtn:"Avbryt redigering",
+    listTitle:"⏰ Dine alarmer",
+    empty:"Ingen alarmer ennå. Opprett din første ovenfor!",
+    today:"I dag", passed:"passert", next:"neste:",
+    daily:"Daglig", weekdays:"Ukedager (man–fre)", weekend:"Helg (lør–søn)",
+    monthly:"Månedlig (den {d}.)",
+    defaultLabel:"Alarm!",
+    snoozeBtn:"😴 Slumre 5 min",
+    stopBtn:"⏹ Stopp",
+    ringBody:"Alarmen går nå: {time} ({type})",
+    alertTime:"Velg klokkeslett.", alertDate:"Velg en fremtidig dato.",
+    alertDays:"Velg minst én ukedag.",
+    confirmPassed:"Klokkeslettet har allerede passert i dag. Sette alarmen til samme klokkeslett i morgen?",
+    confirmDelete:"Slette alarmen «{label}»?",
+    edit:"Rediger", del:"Slett",
+    footer:"Urtica OpenAlarmClock · åpen alarmklokke i én HTML-fil · ",
+    settingsTitle:"⚙️ Innstillinger: lyd og data",
+    lTone:"Alarmlyd", tBeep:"Klassisk piping", tChime:"Klokkespill", tBuzzer:"Summelyd", tCustom:"Egen lydfil",
+    uploadBtn:"📂 Last opp lydfil",
+    exportBtn:"⬇️ Eksporter alarmer (JSON)", importBtn:"⬆️ Importer alarmer (JSON)",
+    importBad:"Filen er ikke en gyldig alarmkopi (JSON).",
+    importConfirm:"Erstatt alle eksisterende alarmer med de importerte? (Avbryt = legg til sammen med eksisterende)",
+    importDone:"Importerte {n} alarmer.",
+    storageFull:"Lydfilen kunne ikke lagres (for stor eller lagring full).",
+    days:["søndag","mandag","tirsdag","onsdag","torsdag","fredag","lørdag"],
+    daysShort:["søn","man","tir","ons","tor","fre","lør"],
+    months:["jan","feb","mar","apr","mai","jun","jul","aug","sep","okt","nov","des"],
+    notifUnsupported:"Denne nettleseren støtter ikke skrivebordsvarsler."
+  },
+  da: {
+    subtitle:"Åben, letvægts vækkeur",
+    soundBtn:"🔔 Aktivér lyd / Test vækkeur",
+    notifBtn:"🖥️ Skrivebordsnotifikationer: {state}",
+    on:"tændt", off:"slukket",
+    soundStatus:"Lyden låses op første gang du klikker på knappen (browserens regel).",
+    soundOn:"✅ Lyden er aktiveret og afspiller en testlyd.",
+    tip:"Denne side skal være åben i en fane, for at vækkeurene kan ringe.",
+    createTitle:"➕ Opret nyt vækkeur",
+    lTime:"Klokkeslæt", lLabel:"Etiket (valgfri)",
+    labelPlaceholder:"f.eks. Møde, Medicin",
+    mToday:"I dag", mDate:"Fremtidig dato", mRecurring:"Regelmæssig",
+    lDate:"Dato", lFreq:"Gentag",
+    fDaily:"Dagligt", fWeekdays:"Hverdage (man–fre)", fWeekend:"Weekend (lør–søn)",
+    fCustom:"Valgfrie dage", fMonthly:"Månedligt (fast dato i måneden)",
+    lMonthDay:"Dag i måneden (1–31)",
+    addBtn:"Tilføj vækkeur", saveBtn:"Gem ændringer", cancelBtn:"Annullér redigering",
+    listTitle:"⏰ Dine vækkeure",
+    empty:"Ingen vækkeure endnu. Opret dit første ovenfor!",
+    today:"I dag", passed:"passeret", next:"næste:",
+    daily:"Dagligt", weekdays:"Hverdage (man–fre)", weekend:"Weekend (lør–søn)",
+    monthly:"Månedligt (den {d}.)",
+    defaultLabel:"Vækkeur!",
+    snoozeBtn:"😴 Slumr 5 min",
+    stopBtn:"⏹ Stop",
+    ringBody:"Vækkeuret ringer nu: {time} ({type})",
+    alertTime:"Vælg klokkeslæt.", alertDate:"Vælg en fremtidig dato.",
+    alertDays:"Vælg mindst én hverdagsdag.",
+    confirmPassed:"Klokkeslættet er allerede passeret i dag. Skal vækkeuret sættes til samme klokkeslæt i morgen?",
+    confirmDelete:"Slet vækkeuret «{label}»?",
+    edit:"Redigér", del:"Slet",
+    footer:"Urtica OpenAlarmClock · åbent vækkeur i én HTML-fil · ",
+    settingsTitle:"⚙️ Indstillinger: lyd og data",
+    lTone:"Alarmlyd", tBeep:"Klassisk bip", tChime:"Klokkespil", tBuzzer:"Summelyd", tCustom:"Egen lydfil",
+    uploadBtn:"📂 Indlæs lydfil",
+    exportBtn:"⬇️ Eksportér vækkeure (JSON)", importBtn:"⬆️ Importér vækkeure (JSON)",
+    importBad:"Filen er ikke en gyldig vækkeurkopi (JSON).",
+    importConfirm:"Erstatt alle eksisterende vækkeure med de importerede? (Annullér = læg til sammen med eksisterende)",
+    importDone:"Importerede {n} vækkeure.",
+    storageFull:"Lydfilen kunne ikke gemmes (for stor eller lager fuldt).",
+    days:["søndag","mandag","tirsdag","onsdag","torsdag","fredag","lørdag"],
+    daysShort:["søn","man","tir","ons","tor","fre","lør"],
+    months:["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"],
+    notifUnsupported:"Denne browser understøtter ikke skrivebordsnotifikationer."
+  },
+  sv: {
+    subtitle:"Öppen, lättviktig väckarklocka",
+    soundBtn:"🔔 Aktivera ljud / Testa väckarklocka",
+    notifBtn:"🖥️ Skrivbordsaviseringar: {state}",
+    on:"på", off:"av",
+    soundStatus:"Ljudet låses upp första gången du klickar på knappen (webbläsarens regel).",
+    soundOn:"✅ Ljudet är aktiverat och spelar ett testljud.",
+    tip:"Den här sidan måste vara öppen i en flik för att väckarklockorna ska ringa.",
+    createTitle:"➕ Skapa ny väckarklocka",
+    lTime:"Klockslag", lLabel:"Etikett (valfritt)",
+    labelPlaceholder:"t.ex. Möte, Medicin",
+    mToday:"I dag", mDate:"Framtida datum", mRecurring:"Regelbundet",
+    lDate:"Datum", lFreq:"Upprepa",
+    fDaily:"Dagligen", fWeekdays:"Vardagar (mån–fre)", fWeekend:"Helg (lör–sön)",
+    fCustom:"Valfria dagar", fMonthly:"Månadsvis (fast dag i månaden)",
+    lMonthDay:"Dag i månaden (1–31)",
+    addBtn:"Lägg till väckarklocka", saveBtn:"Spara ändringar", cancelBtn:"Avbryt redigering",
+    listTitle:"⏰ Dina väckarklockor",
+    empty:"Inga väckarklockor än. Skapa din första ovan!",
+    today:"I dag", passed:"passerat", next:"nästa:",
+    daily:"Dagligen", weekdays:"Vardagar (mån–fre)", weekend:"Helg (lör–sön)",
+    monthly:"Månadsvis (den {d}.)",
+    defaultLabel:"Väckarklocka!",
+    snoozeBtn:"😴 Snooza 5 min",
+    stopBtn:"⏹ Stopp",
+    ringBody:"Väckarklockan ringer nu: {time} ({type})",
+    alertTime:"Välj klockslag.", alertDate:"Välj ett framtida datum.",
+    alertDays:"Välj minst en veckodag.",
+    confirmPassed:"Klockslaget har redan passerat i dag. Sätta väckarklockan till samma klockslag i morgon?",
+    confirmDelete:"Ta bort väckarklockan «{label}»?",
+    edit:"Redigera", del:"Ta bort",
+    footer:"Urtica OpenAlarmClock · öppen väckarklocka i en HTML-fil · ",
+    settingsTitle:"⚙️ Inställningar: ljud och data",
+    lTone:"Alarmljud", tBeep:"Klassisk pip", tChime:"Klockspel", tBuzzer:"Surrande ljud", tCustom:"Egen ljudfil",
+    uploadBtn:"📂 Ladd upp ljudfil",
+    exportBtn:"⬇️ Exportera väckarklockor (JSON)", importBtn:"⬆️ Importera väckarklockor (JSON)",
+    importBad:"Filen är inte en giltig väckarklockskopia (JSON).",
+    importConfirm:"Ersätt alla befintliga väckarklockor med de importerade? (Avbryt = lägg till tillsammans med befintliga)",
+    importDone:"Importerade {n} väckarklockor.",
+    storageFull:"Ljudfilen kunde inte sparas (för stor eller lagring full).",
+    days:["söndag","måndag","tisdag","onsdag","torsdag","fredag","lördag"],
+    daysShort:["sön","mån","tis","ons","tor","fre","lör"],
+    months:["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"],
+    notifUnsupported:"Den här webbläsaren stödjer inte skrivbordsaviseringar."
+  },
+  en: {
+    subtitle:"Open, lightweight alarm clock",
+    soundBtn:"🔔 Enable sound / Test alarm",
+    notifBtn:"🖥️ Desktop notifications: {state}",
+    on:"on", off:"off",
+    soundStatus:"Sound is unlocked the first time you click the button (browser rule).",
+    soundOn:"✅ Sound is enabled and playing a test tone.",
+    tip:"This page must stay open in a tab for alarms to ring.",
+    createTitle:"➕ Create new alarm",
+    lTime:"Time", lLabel:"Label (optional)",
+    labelPlaceholder:"e.g. Meeting, Medication",
+    mToday:"Today", mDate:"Future date", mRecurring:"Recurring",
+    lDate:"Date", lFreq:"Repeat",
+    fDaily:"Daily", fWeekdays:"Weekdays (Mon–Fri)", fWeekend:"Weekend (Sat–Sun)",
+    fCustom:"Custom days", fMonthly:"Monthly (fixed day of month)",
+    lMonthDay:"Day of month (1–31)",
+    addBtn:"Add alarm", saveBtn:"Save changes", cancelBtn:"Cancel editing",
+    listTitle:"⏰ Your alarms",
+    empty:"No alarms yet. Create your first one above!",
+    today:"Today", passed:"passed", next:"next:",
+    daily:"Daily", weekdays:"Weekdays (Mon–Fri)", weekend:"Weekend (Sat–Sun)",
+    monthly:"Monthly (the {d}.)",
+    defaultLabel:"Alarm!",
+    snoozeBtn:"😴 Snooze 5 min",
+    stopBtn:"⏹ Stop",
+    ringBody:"Alarm ringing now: {time} ({type})",
+    alertTime:"Please choose a time.", alertDate:"Please choose a future date.",
+    alertDays:"Please pick at least one day.",
+    confirmPassed:"That time has already passed today. Set the alarm for the same time tomorrow?",
+    confirmDelete:"Delete the alarm “{label}”?",
+    edit:"Edit", del:"Delete",
+    footer:"Urtica OpenAlarmClock · open alarm clock in one HTML file · ",
+    settingsTitle:"⚙️ Settings: sound and data",
+    lTone:"Alarm sound", tBeep:"Classic beep", tChime:"Chime", tBuzzer:"Buzzer", tCustom:"Custom audio file",
+    uploadBtn:"📂 Upload audio file",
+    exportBtn:"⬇️ Export alarms (JSON)", importBtn:"⬆️ Import alarms (JSON)",
+    importBad:"The file is not a valid alarm backup (JSON).",
+    importConfirm:"Replace all existing alarms with the imported ones? (Cancel = add alongside existing)",
+    importDone:"Imported {n} alarms.",
+    storageFull:"The audio file could not be saved (too large or storage full).",
+    days:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
+    daysShort:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],
+    months:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+    notifUnsupported:"This browser does not support desktop notifications."
+  },
+  de: {
+    subtitle:"Offene, leichte Wecker-App",
+    soundBtn:"🔔 Ton aktivieren / Wecker testen",
+    notifBtn:"🖥️ Desktop-Benachrichtigungen: {state}",
+    on:"an", off:"aus",
+    soundStatus:"Der Ton wird beim ersten Klick auf die Schaltfläche freigeschaltet (Browser-Regel).",
+    soundOn:"✅ Ton ist aktiviert und ein Testton wird abgespielt.",
+    tip:"Diese Seite muss in einem Tab offen bleiben, damit die Wecker klingeln.",
+    createTitle:"➕ Neuen Wecker anlegen",
+    lTime:"Uhrzeit", lLabel:"Beschriftung (optional)",
+    labelPlaceholder:"z.B. Besprechung, Medikament",
+    mToday:"Heute", mDate:"Zukünftiges Datum", mRecurring:"Regelmäßig",
+    lDate:"Datum", lFreq:"Wiederholen",
+    fDaily:"Täglich", fWeekdays:"Werktage (Mo–Fr)", fWeekend:"Wochenende (Sa–So)",
+    fCustom:"Beliebige Tage", fMonthly:"Monatlich (fester Tag im Monat)",
+    lMonthDay:"Tag im Monat (1–31)",
+    addBtn:"Wecker hinzufügen", saveBtn:"Änderungen speichern", cancelBtn:"Bearbeitung abbrechen",
+    listTitle:"⏰ Deine Wecker",
+    empty:"Noch keine Wecker. Lege oben deinen ersten an!",
+    today:"Heute", passed:"verstrichen", next:"nächster:",
+    daily:"Täglich", weekdays:"Werktage (Mo–Fr)", weekend:"Wochenende (Sa–So)",
+    monthly:"Monatlich (der {d}.)",
+    defaultLabel:"Wecker!",
+    snoozeBtn:"😴 Schlummern 5 Min",
+    stopBtn:"⏹ Stopp",
+    ringBody:"Wecker klingelt jetzt: {time} ({type})",
+    alertTime:"Bitte eine Uhrzeit wählen.", alertDate:"Bitte ein zukünftiges Datum wählen.",
+    alertDays:"Bitte mindestens einen Tag wählen.",
+    confirmPassed:"Diese Zeit ist heute bereits verstrichen. Den Wecker für morgen auf dieselbe Zeit setzen?",
+    confirmDelete:"Wecker „{label}“ löschen?",
+    edit:"Bearbeiten", del:"Löschen",
+    footer:"Urtica OpenAlarmClock · offener Wecker in einer HTML-Datei · ",
+    settingsTitle:"⚙️ Einstellungen: Ton und Daten",
+    lTone:"Weckerton", tBeep:"Klassischer Piepton", tChime:"Glockenspiel", tBuzzer:"Summton", tCustom:"Eigene Audiodatei",
+    uploadBtn:"📂 Audiodatei hochladen",
+    exportBtn:"⬇️ Wecker exportieren (JSON)", importBtn:"⬆️ Wecker importieren (JSON)",
+    importBad:"Die Datei ist kein gültiges Wecker-Backup (JSON).",
+    importConfirm:"Alle vorhandenen Wecker durch die importierten ersetzen? (Abbrechen = zusätzlich hinzufügen)",
+    importDone:"{n} Wecker importiert.",
+    storageFull:"Die Audiodatei konnte nicht gespeichert werden (zu groß oder Speicher voll).",
+    days:["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"],
+    daysShort:["So","Mo","Di","Mi","Do","Fr","Sa"],
+    months:["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"],
+    notifUnsupported:"Dieser Browser unterstützt keine Desktop-Benachrichtigungen."
+  }
+};
+
+const LS_KEY = "urtica-openalarmclock.alarms";
+const LS_LANG = "urtica-openalarmclock.lang";
+const LS_THEME = "urtica-openalarmclock.theme";
+
+let lang = localStorage.getItem(LS_LANG);
+if(!I18N[lang]) lang = (navigator.language || "no").slice(0,2);
+if(!I18N[lang]) lang = "no";
+function t(key){ const s = I18N[lang][key]; return s === undefined ? key : s; }
+function tf(key, vars){
+  return t(key).replace(/\{(\w+)\}/g, (_, k) => vars[k] !== undefined ? vars[k] : "{" + k + "}");
+}
+
+/* ---------- Tilstand ---------- */
+let alarms = loadAlarms();
+let editingId = null;
+let ringingAlarm = null;
+let snoozeUntil = null;
+
+/* ---------- Hjelpefunksjoner ---------- */
+function loadAlarms(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ return []; }
+}
+function saveAlarms(){ localStorage.setItem(LS_KEY, JSON.stringify(alarms)); }
+function pad(n){ return String(n).padStart(2,"0"); }
+function timeStr(t){ return pad(t.getHours()) + ":" + pad(t.getMinutes()); }
+function dateStr(d){ return d.getDate() + ". " + t("months")[d.getMonth()] + " " + d.getFullYear(); }
+function uid(){ return "a" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+/* Neste utløsningstidspunkt (Date eller null) */
+function nextOccurrence(a, from){
+  const base = from || new Date();
+  const [h, m] = a.time.split(":").map(Number);
+  const candidate = new Date(base);
+  candidate.setHours(h, m, 0, 0);
+
+  if(a.mode === "today"){
+    if(candidate.getTime() >= base.getTime()) return candidate;
+    candidate.setDate(candidate.getDate() + 1);
+    return candidate;
+  }
+  if(a.mode === "date"){
+    const [y, mo, da] = a.date.split("-").map(Number);
+    return new Date(y, mo - 1, da, h, m, 0, 0);
+  }
+  if(a.mode === "recurring"){
+    if(a.freq === "monthly"){
+      for(let i = 0; i <= 62; i++){
+        const d = new Date(candidate);
+        d.setDate(base.getDate() + i);
+        d.setHours(h, m, 0, 0);
+        if(d.getDate() === a.monthDay && d.getTime() >= base.getTime()) return d;
+      }
+      return null;
+    }
+    for(let i = 0; i <= 7; i++){
+      const d = new Date(candidate);
+      d.setDate(base.getDate() + i);
+      d.setHours(h, m, 0, 0);
+      if(d.getTime() < base.getTime()) continue;
+      if(a.freq === "daily" ||
+         (a.freq === "weekdays" && d.getDay() >= 1 && d.getDay() <= 5) ||
+         (a.freq === "weekend" && (d.getDay() === 0 || d.getDay() === 6)) ||
+         (a.freq === "custom" && a.days.includes(d.getDay()))){
+        return d;
+      }
+    }
+  }
+  return null;
+}
+
+/* Kort beskrivelse av typen */
+function describeType(a){
+  if(a.mode === "today") return t("today");
+  if(a.mode === "date"){
+    const [y,mo,da] = a.date.split("-").map(Number);
+    return da + ". " + t("months")[mo-1] + " " + y;
+  }
+  if(a.freq === "daily") return t("daily");
+  if(a.freq === "weekdays") return t("weekdays");
+  if(a.freq === "weekend") return t("weekend");
+  if(a.freq === "monthly") return tf("monthly", { d: a.monthDay });
+  return a.days.slice().sort().map(d => t("daysShort")[d]).join(", ");
+}
+
+/* ---------- Web Audio: alarmlyd uten eksterne filer ----------
+   Tre syntetiserte toner (piping, klokkespill, summelyd)
+   pluss valgfri egen lydfil lagret som dataURL.          */
+const LS_TONE = "urtica-openalarmclock.tone";
+const LS_CUSTOM_TONE = "urtica-openalarmclock.customTone";
+let tone = localStorage.getItem(LS_TONE) || "beep";
+
+let audioCtx = null, audioTimer = null, customToneUrl = localStorage.getItem(LS_CUSTOM_TONE);
+function ensureAudio(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    audioCtx = new AC();
+  }
+  if(audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function playBeep(){
+  const ctx = ensureAudio();
+  if(!ctx) return;
+  const time = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(880, time);
+  osc.frequency.setValueAtTime(1175, time + 0.12);
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.exponentialRampToValueAtTime(volume(), time + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.5);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(time); osc.stop(time + 0.55);
+}
+function playChime(){
+  const ctx = ensureAudio();
+  if(!ctx) return;
+  [659, 784, 988, 1319].forEach((f, i) => {
+    const time = ctx.currentTime + i * 0.22;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(f, time);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(volume(), time + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.5);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(time); osc.stop(time + 0.55);
+  });
+}
+function playBuzzer(){
+  const ctx = ensureAudio();
+  if(!ctx) return;
+  for(let i = 0; i < 4; i++){
+    const time = ctx.currentTime + i * 0.16;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(420, time);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(volume() * 0.7, time + 0.01);
+    gain.gain.setValueAtTime(volume() * 0.7, time + 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.12);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(time); osc.stop(time + 0.14);
+  }
+}
+let customAudio = null;
+function playCustom(){
+  if(!customToneUrl){ playBeep(); return; }
+  try{
+    if(customAudio) { customAudio.pause(); }
+    customAudio = new Audio(customToneUrl);
+    customAudio.volume = Math.min(1, volume() * 2);
+    customAudio.play().catch(() => playBeep());
+  }catch(e){ playBeep(); }
+}
+function playTone(){
+  if(tone === "chime") playChime();
+  else if(tone === "buzzer") playBuzzer();
+  else if(tone === "custom") playCustom();
+  else playBeep();
+}
+function startRinging(){
+  stopRingingSound();
+  playTone();
+  // egen lydfil kan være lenger; gjenta litt sjeldnere
+  audioTimer = setInterval(playTone, tone === "custom" ? 2500 : 900);
+}
+function stopRingingSound(){
+  if(audioTimer){ clearInterval(audioTimer); audioTimer = null; }
+}
+function volume(){
+  return Math.max(0.0001, (document.getElementById("volume").value / 100) * 0.5);
+}
+
+/* ---------- Skrivebordsvarsler ---------- */
+let notifOn = false;
+document.getElementById("notifBtn").addEventListener("click", async () => {
+  if(!("Notification" in window)){ alert(t("notifUnsupported")); return; }
+  const perm = await Notification.requestPermission();
+  notifOn = (perm === "granted");
+  updateNotifBtn();
+});
+function updateNotifBtn(){
+  document.getElementById("notifBtn").textContent =
+    tf("notifBtn", { state: notifOn ? t("on") : t("off") });
+}
+function notify(a){
+  if(notifOn && "Notification" in window && Notification.permission === "granted"){
+    try{ new Notification("⏰ " + (a.label || t("defaultLabel")), {
+      body: tf("ringBody", { time: a.time, type: describeType(a) }),
+      tag: a.id
+    }); }catch(e){}
+  }
+}
+
+/* ---------- Klokke ---------- */
+function tickClock(){
+  const now = new Date();
+  document.getElementById("clock").textContent = timeStr(now) + ":" + pad(now.getSeconds());
+  const dayName = t("days")[now.getDay()];
+  document.getElementById("dateline").textContent =
+    dayName.charAt(0).toUpperCase() + dayName.slice(1) + " " + dateStr(now);
+}
+
+/* ---------- Alarm-sjekk hvert sekund ---------- */
+function checkAlarms(){
+  const now = new Date();
+
+  if(snoozeUntil && now.getTime() >= snoozeUntil.timestamp){
+    const a = alarms.find(x => x.id === snoozeUntil.id);
+    snoozeUntil = null;
+    if(a && a.enabled) trigger(a, now);
+  }
+
+  for(const a of alarms){
+    if(!a.enabled) continue;
+    if(ringingAlarm && ringingAlarm.id === a.id) continue;
+    const next = nextOccurrence(a, now);
+    if(!next) continue;
+    const diff = now.getTime() - next.getTime();
+    if(diff >= 0 && diff < 60000 && a.lastTriggered !== next.getTime()){
+      trigger(a, now, next);
+    }
+  }
+}
+
+function trigger(a, now, at){
+  a.lastTriggered = at ? at.getTime() : now.getTime();
+  saveAlarms();
+  ringingAlarm = a;
+  document.getElementById("mLabel").textContent = a.label || t("defaultLabel");
+  document.getElementById("mTime").textContent = a.time;
+  document.getElementById("mWhen").textContent = describeType(a);
+  document.getElementById("overlay").classList.add("show");
+  document.getElementById("modal").classList.add("ringing");
+  startRinging();
+  notify(a);
+  renderList();
+}
+
+function closeRing(auto){
+  stopRingingSound();
+  document.getElementById("overlay").classList.remove("show");
+  document.getElementById("modal").classList.remove("ringing");
+  const a = ringingAlarm;
+  ringingAlarm = null;
+  if(a && a.mode !== "recurring" && !auto){
+    a.enabled = false;
+    saveAlarms();
+    renderList();
+  }
+}
+document.getElementById("stopBtn").addEventListener("click", () => closeRing(false));
+function doSnooze(minutes){
+  const a = ringingAlarm;
+  closeRing(true);
+  if(a){
+    snoozeUntil = { id: a.id, timestamp: Date.now() + minutes * 60 * 1000 };
+    if(a.mode !== "recurring"){ a.enabled = false; saveAlarms(); }
+    renderList();
+  }
+}
+document.getElementById("snoozeBtn").addEventListener("click", () => doSnooze(5));
+document.getElementById("snoozeBtn").addEventListener("contextmenu", (e) => {
+  e.preventDefault(); doSnooze(10);
+});
+
+/* ---------- Skjema ---------- */
+const dayPicker = document.getElementById("dayPicker");
+const freqSel = document.getElementById("fFreq");
+function buildDayPicker(){
+  dayPicker.innerHTML = "";
+  t("daysShort").forEach((d, i) => {
+    const el = document.createElement("div");
+    el.className = "day";
+    el.textContent = d;
+    el.dataset.day = i;
+    el.addEventListener("click", () => el.classList.toggle("sel"));
+    dayPicker.appendChild(el);
+  });
+}
+buildDayPicker();
+
+function currentMode(){
+  return document.querySelector("input[name=mode]:checked").value;
+}
+document.querySelectorAll("#modeRadios label").forEach(l => {
+  l.addEventListener("click", () => selectMode(l.dataset.mode));
+});
+function selectMode(mode){
+  document.querySelectorAll("#modeRadios label").forEach(l =>
+    l.classList.toggle("sel", l.dataset.mode === mode));
+  document.getElementById("dateField").style.display = (mode === "date") ? "grid" : "none";
+  document.getElementById("freqField").style.display = (mode === "recurring") ? "block" : "none";
+  const freq = freqSel.value;
+  dayPicker.classList.toggle("show", mode === "recurring" && freq === "custom");
+  document.getElementById("monthDayField").style.display =
+    (mode === "recurring" && freq === "monthly") ? "grid" : "none";
+}
+freqSel.addEventListener("change", () => selectMode(currentMode()));
+
+document.getElementById("addBtn").addEventListener("click", () => {
+  const time = document.getElementById("fTime").value;
+  if(!time){ alert(t("alertTime")); return; }
+  const mode = currentMode();
+  const a = {
+    id: editingId || uid(),
+    label: document.getElementById("fLabel").value.trim(),
+    time,
+    mode,
+    enabled: true,
+    lastTriggered: null
+  };
+  if(mode === "date"){
+    const d = document.getElementById("fDate").value;
+    if(!d){ alert(t("alertDate")); return; }
+    a.date = d;
+  }
+  if(mode === "recurring"){
+    const freq = freqSel.value;
+    a.freq = freq;
+    if(freq === "custom"){
+      a.days = [...dayPicker.querySelectorAll(".day.sel")].map(el => Number(el.dataset.day));
+      if(a.days.length === 0){ alert(t("alertDays")); return; }
+    }
+    if(freq === "monthly")
+      a.monthDay = Math.min(31, Math.max(1, Number(document.getElementById("fMonthDay").value) || 1));
+  }
+  if(mode === "today"){
+    const [h,m] = time.split(":").map(Number);
+    const tt = new Date(); tt.setHours(h,m,0,0);
+    if(tt < new Date() && !confirm(t("confirmPassed"))) return;
+  }
+  if(editingId){
+    const idx = alarms.findIndex(x => x.id === editingId);
+    if(idx >= 0) alarms[idx] = a;
+    editingId = null;
+    document.getElementById("addBtn").textContent = t("addBtn");
+    document.getElementById("cancelBtn").style.display = "none";
+  } else {
+    alarms.push(a);
+  }
+  saveAlarms();
+  document.getElementById("fLabel").value = "";
+  renderList();
+});
+document.getElementById("cancelBtn").addEventListener("click", () => {
+  editingId = null;
+  document.getElementById("addBtn").textContent = t("addBtn");
+  document.getElementById("cancelBtn").style.display = "none";
+  document.getElementById("fLabel").value = "";
+});
+
+function startEdit(a){
+  editingId = a.id;
+  document.getElementById("fTime").value = a.time;
+  document.getElementById("fLabel").value = a.label || "";
+  selectMode(a.mode);
+  if(a.mode === "date") document.getElementById("fDate").value = a.date;
+  if(a.mode === "recurring"){
+    freqSel.value = a.freq;
+    selectMode("recurring");
+    if(a.freq === "custom"){
+      dayPicker.querySelectorAll(".day").forEach(el =>
+        el.classList.toggle("sel", (a.days || []).includes(Number(el.dataset.day))));
+    }
+    if(a.freq === "monthly") document.getElementById("fMonthDay").value = a.monthDay || 1;
+  }
+  document.getElementById("addBtn").textContent = t("saveBtn");
+  document.getElementById("cancelBtn").style.display = "inline-block";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ---------- Liste ---------- */
+function renderList(){
+  const ul = document.getElementById("alarmlist");
+  ul.innerHTML = "";
+  const sorted = alarms
+    .map(a => ({ a, next: a.enabled ? nextOccurrence(a) : null }))
+    .sort((x, y) => {
+      if(!x.next && !y.next) return 0;
+      if(!x.next) return 1;
+      if(!y.next) return -1;
+      return x.next - y.next;
+    });
+  document.getElementById("emptyMsg").style.display = alarms.length ? "none" : "block";
+  for(const { a } of sorted){
+    const li = document.createElement("li");
+    li.className = "alarm" + (a.enabled ? "" : " off");
+
+    const info = document.createElement("div");
+    info.className = "info";
+    const next = a.enabled ? nextOccurrence(a) : null;
+    const passed = a.mode === "date" && next && next < new Date();
+    info.innerHTML =
+      "<div class='time'>" + a.time + "</div>" +
+      "<div class='meta'><span class='tag'>" + describeType(a) + "</span>" +
+      (a.label ? "🏷️ " + a.label : "") +
+      (next && !passed ? " · " + t("next") + " " + t("daysShort")[next.getDay()] + " " + dateStr(next) : "") +
+      (passed ? " · " + t("passed") : "") +
+      "</div>";
+    li.appendChild(info);
+
+    const sw = document.createElement("label");
+    sw.className = "switch";
+    sw.innerHTML = "<input type='checkbox'" + (a.enabled ? " checked" : "") + "><span class='slider'></span>";
+    sw.querySelector("input").addEventListener("change", (e) => {
+      a.enabled = e.target.checked;
+      if(a.enabled) a.lastTriggered = null;
+      saveAlarms(); renderList();
+    });
+    li.appendChild(sw);
+
+    const editBtn = document.createElement("button");
+    editBtn.className = "iconbtn"; editBtn.textContent = "✏️"; editBtn.title = t("edit");
+    editBtn.addEventListener("click", () => startEdit(a));
+    li.appendChild(editBtn);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "iconbtn del"; delBtn.textContent = "🗑️"; delBtn.title = t("del");
+    delBtn.addEventListener("click", () => {
+      if(confirm(tf("confirmDelete", { label: a.label || a.time }))){
+        alarms = alarms.filter(x => x.id !== a.id);
+        saveAlarms(); renderList();
+      }
+    });
+    li.appendChild(delBtn);
+
+    ul.appendChild(li);
+  }
+}
+
+/* ---------- Lyd, tema og språk ---------- */
+document.getElementById("soundBtn").addEventListener("click", () => {
+  ensureAudio();
+  playTone();
+  const st = document.getElementById("soundStatus");
+  st.textContent = t("soundOn");
+  st.classList.add("on");
+});
+
+/* ---------- Innstillinger: alarmtone, eksport og import ---------- */
+const toneSel = document.getElementById("toneSel");
+toneSel.value = tone;
+toneSel.addEventListener("change", () => {
+  tone = toneSel.value;
+  localStorage.setItem(LS_TONE, tone);
+  if(tone === "custom" && !customToneUrl){
+    // ingen fil ennå: åpne filvelgeren automatisk
+    document.getElementById("uploadFile").click();
+  }
+  ensureAudio();
+  playTone();
+});
+document.getElementById("uploadBtn").addEventListener("click", () =>
+  document.getElementById("uploadFile").click());
+document.getElementById("uploadFile").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      localStorage.setItem(LS_CUSTOM_TONE, r.result);
+      customToneUrl = r.result;
+      playCustom();
+    }catch(err){
+      alert(t("storageFull"));
+      tone = "beep"; toneSel.value = "beep"; localStorage.setItem(LS_TONE, "beep");
+    }
+  };
+  r.readAsDataURL(f);
+  e.target.value = "";
+});
+
+/* Eksporter alle alarmer som JSON-fil */
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(alarms, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "urtica-openalarmclock-alarmer.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+/* Importer alarmer fra JSON-fil */
+document.getElementById("importBtn").addEventListener("click", () =>
+  document.getElementById("importFile").click());
+document.getElementById("importFile").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const data = JSON.parse(r.result);
+      if(!Array.isArray(data) || !data.every(x => x && typeof x === "object" && typeof x.time === "string")){
+        alert(t("importBad")); return;
+      }
+      const replace = confirm(t("importConfirm"));
+      if(replace) alarms = data;
+      else alarms = alarms.concat(data);
+      saveAlarms();
+      renderList();
+      alert(tf("importDone", { n: data.length }));
+    }catch(err){
+      alert(t("importBad"));
+    }
+  };
+  r.readAsText(f);
+  e.target.value = "";
+});
+
+const themeBtn = document.getElementById("themeBtn");
+function applyTheme(dark){
+  document.body.classList.toggle("dark", dark);
+  themeBtn.textContent = dark ? "☀️" : "🌙";
+  localStorage.setItem(LS_THEME, dark ? "dark" : "light");
+}
+themeBtn.addEventListener("click", () => applyTheme(!document.body.classList.contains("dark")));
+
+const langSel = document.getElementById("langSel");
+langSel.value = lang;
+langSel.addEventListener("change", () => {
+  lang = langSel.value;
+  localStorage.setItem(LS_LANG, lang);
+  document.documentElement.lang = lang;
+  applyLanguage();
+});
+
+function applyLanguage(){
+  const L = I18N[lang];
+  document.getElementById("subtitle").textContent = L.subtitle;
+  document.getElementById("soundBtn").textContent = L.soundBtn;
+  updateNotifBtn();
+  const st = document.getElementById("soundStatus");
+  if(!st.classList.contains("on")) st.textContent = L.soundStatus;
+  document.getElementById("tipText").textContent = L.tip;
+  document.getElementById("createTitle").textContent = L.createTitle;
+  document.getElementById("lTime").textContent = L.lTime;
+  document.getElementById("lLabel").textContent = L.lLabel;
+  document.getElementById("fLabel").placeholder = L.labelPlaceholder;
+  document.getElementById("lDate").textContent = L.lDate;
+  document.getElementById("lFreq").textContent = L.lFreq;
+  document.getElementById("lMonthDay").textContent = L.lMonthDay;
+  const modeLabels = [L.mToday, L.mDate, L.mRecurring];
+  document.querySelectorAll("#modeRadios label").forEach((l, i) => {
+    // lastChild er tekstnoden etter radioknappen
+    l.lastChild.textContent = modeLabels[i];
+  });
+  const opts = freqSel.options;
+  [opts[0].text, opts[1].text, opts[2].text, opts[3].text, opts[4].text] =
+    [L.fDaily, L.fWeekdays, L.fWeekend, L.fCustom, L.fMonthly];
+  document.getElementById("addBtn").textContent = editingId ? L.saveBtn : L.addBtn;
+  document.getElementById("cancelBtn").textContent = L.cancelBtn;
+  document.getElementById("listTitle").textContent = L.listTitle;
+  document.getElementById("emptyMsg").textContent = L.empty;
+  document.getElementById("snoozeBtn").textContent = L.snoozeBtn;
+  document.getElementById("stopBtn").textContent = L.stopBtn;
+  document.getElementById("footerText").textContent = L.footer;
+  document.getElementById("settingsTitle").textContent = L.settingsTitle;
+  document.getElementById("lTone").textContent = L.lTone;
+  const topts = toneSel.options;
+  [topts[0].text, topts[1].text, topts[2].text, topts[3].text] =
+    [L.tBeep, L.tChime, L.tBuzzer, L.tCustom];
+  document.getElementById("uploadBtn").textContent = L.uploadBtn;
+  document.getElementById("exportBtn").textContent = L.exportBtn;
+  document.getElementById("importBtn").textContent = L.importBtn;
+  buildDayPicker();
+  selectMode(currentMode());
+  renderList();
+  tickClock();
+}
+
+applyTheme(localStorage.getItem(LS_THEME) === "dark");
+if("Notification" in window && Notification.permission === "granted"){
+  notifOn = true; updateNotifBtn();
+}
+selectMode("recurring");
+applyLanguage();
+
+/* ---------- Start ---------- */
+/* Alt følger datamaskinens klokke: hvert oppdatering leser den faktiske
+   systemtiden med new Date(), slik at manuell endring av klokken,
+   sommertid/vintertid eller tidssoneskifte alltid vises korrekt. */
+setInterval(tickClock, 1000);
+setInterval(checkAlarms, 1000);
+
+/* Nettlesere kan bremse intervaller i bakgrunnsfaner.
+   Når fanen blir synlig igjen: oppdater klokke og sjekk alarmer med én gang. */
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible"){
+    tickClock();
+    checkAlarms();
+  }
+});
+window.addEventListener("focus", () => { tickClock(); checkAlarms(); });
+</script>
+</body>
+</html>
